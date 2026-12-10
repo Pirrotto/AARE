@@ -725,6 +725,12 @@ private fun ConnectionSettings(settings: Settings, refresh: Int) {
                 Toggle(stringResource(R.string.setup_toggle_location_for_car_apps_title), stringResource(R.string.setup_toggle_location_for_car_apps_subtitle), bridge) {
                     bridge = it; settings.locationForCarApps = it
                 }
+                if (bridge && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    var microphone by remember { mutableStateOf(settings.microphoneWhenLocked) }
+                    Toggle(stringResource(R.string.setup_toggle_microphone_when_locked_title), stringResource(R.string.setup_toggle_microphone_when_locked_subtitle), microphone) {
+                        microphone = it; settings.microphoneWhenLocked = it
+                    }
+                }
             }
             if (locationPrivileged.locationSwitch) {
                 var locationOn by remember { mutableStateOf(settings.locationOnInCar) }

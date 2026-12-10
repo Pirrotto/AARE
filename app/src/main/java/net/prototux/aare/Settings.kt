@@ -545,6 +545,10 @@ class Settings(context: Context) {
      * apps that only have the location while in use get the position although AARE started by
      * itself. On by default: it only acts where Shizuku or root is allowed.
      */
+    var microphoneWhenLocked: Boolean
+        get() = prefs.getBoolean("microphone_when_locked", false)
+        set(v) = prefs.edit { putBoolean("microphone_when_locked", v) }
+
     var locationForCarApps: Boolean
         get() = prefs.getBoolean("location_for_car_apps", true)
         set(v) = prefs.edit { putBoolean("location_for_car_apps", v) }

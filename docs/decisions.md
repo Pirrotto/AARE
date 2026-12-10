@@ -1275,3 +1275,10 @@ nothing of the phone's screen is shown. `host/PhoneAssistantController.kt`, `Pho
   the bar says so; a failed open still gives its notice, and ends the session at once.
 - Not verified on a phone: that the shell may run `cmd voiceinteraction hide` on every Android
   version, and which usage each assistant speaks with (Google's uses the assistant usage).
+
+## Microphone with the phone locked (follow-up to #424)
+
+Started from the background, AARE has no while-in-use microphone either, so speech recognition hears
+nothing. With *Microphone with the phone locked* (off by default, Android 11+, needs *Location for
+car apps*) the location bridge also asks for the microphone type during a drive. If Android refuses
+it, the bridge runs with the location alone, as before.

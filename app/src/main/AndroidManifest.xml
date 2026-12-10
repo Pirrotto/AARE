@@ -148,7 +148,7 @@
         <service
             android:name=".service.LocationBridgeService"
             android:exported="true"
-            android:foregroundServiceType="location|connectedDevice"
+            android:foregroundServiceType="location|connectedDevice|microphone"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <service

@@ -2,11 +2,13 @@ package net.prototux.aare.service
 
 import android.app.Service
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
+import net.prototux.aare.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,7 +44,9 @@ class LocationBridgeService : Service() {
         // Started with startForegroundService: startForeground before anything else, even to stop at
         // once (stopping first crashes the app). Nothing of [intent] is read.
         val drive = ProjectionService.state.value.connected
-        val located = foreground(location = drive)
+        val microphone = drive && Settings(this).microphoneWhenLocked &&
+            checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        val located = foreground(location = drive, microphone = microphone)
         if (!drive || !located) {
             Log.i(TAG, if (!drive) "no car session: stopping" else "no location type: stopping")
             stop()
@@ -62,18 +66,20 @@ class LocationBridgeService : Service() {
      * else (or when Android refuses it) the connected-device one, which only keeps the start's
      * promise. Whether it runs with the location type.
      */
-    private fun foreground(location: Boolean): Boolean {
+    private fun foreground(location: Boolean, microphone: Boolean): Boolean {
         val notification = ProjectionService.currentNotification(this)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             // No types before Android 10, nor this rule before 11: just keep the start's promise.
             runCatching { startForeground(ProjectionService.NOTIFICATION_ID, notification) }.onFailure { Log.w(TAG, "startForeground", it) }
             return false
         }
-        val types = listOfNotNull(ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION.takeIf { location }, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-        for (type in types) {
+        for (type in bridgeTypes(Build.VERSION.SDK_INT, location, microphone)) {
             val ok = runCatching { startForeground(ProjectionService.NOTIFICATION_ID, notification, type) }
                 .onFailure { Log.w(TAG, "startForeground($type)", it) }.isSuccess
-            if (ok) return type == ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            if (ok) {
+                Log.i(TAG, "foreground types: $type")
+                return type and ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION != 0
+            }
         }
         return false
     }
@@ -92,6 +98,18 @@ class LocationBridgeService : Service() {
     private companion object {
         const val TAG = "AareLocationBridge"
     }
+}
+
+/**
+ * The foreground types the bridge asks for, best first. The microphone (Android 11+) only on top of
+ * the location; if Android refuses it, the location alone as before.
+ */
+internal fun bridgeTypes(sdk: Int, location: Boolean, microphone: Boolean): List<Int> {
+    val device = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+    if (!location) return listOf(device)
+    val only = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+    val both = if (microphone && sdk >= Build.VERSION_CODES.R) only or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else null
+    return listOfNotNull(both, only, device)
 }
 
 /** Whether ProjectionService starts the location bridge at a session's start, or why not. */
